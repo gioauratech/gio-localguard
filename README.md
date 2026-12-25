@@ -17,4 +17,4 @@ Exit status: 0 allowed, 1 well-formed but denied, 2 invalid input. Decisions con
 
 Pre-alpha development software. See LICENSE for the MIT license. This standalone package uses synthetic examples only and has no runtime dependencies. It has not been independently security-audited.
 
-See SECURITY.md for the threat model, CONTRIBUTING.md for tests and contribution guidelines, and CHANGELOG.md for development history.
+See [integration notes](docs/INTEGRATION.md) for a dry-run example and deployment boundaries, [SECURITY.md](SECURITY.md) for the threat model, [CONTRIBUTING.md](CONTRIBUTING.md) for tests and contribution guidelines, and [CHANGELOG.md](CHANGELOG.md) for development history. Real-world use cases and reproducible non-security bugs are welcome through [Issues](https://github.com/gioauratech/gio-localguard/issues).
