@@ -2,7 +2,7 @@
 
 A small offline policy evaluation tool. It never sends requests. It checks whether an intended inference request matches a trusted local-only configuration.
 
-Python 3.11+ (standard library at runtime). Source tests and synthetic CLI checks have passed on GitHub-hosted Linux and Windows for Python 3.11 and 3.13; Linux Python 3.12 passed local tests. Some OS-specific tests may skip where the underlying feature is unavailable. See [CI results](https://github.com/gioauratech/gio-localguard/actions). Installed-wheel Windows testing remains an open task. From this directory run:
+Python 3.11+ (standard library at runtime). Source tests and synthetic CLI checks have passed on GitHub-hosted Linux and Windows for Python 3.11 and 3.13; Linux Python 3.12 passed local tests. Some OS-specific tests may skip where the underlying feature is unavailable. See [CI results](https://github.com/gioauratech/gio-localguard/actions). Release candidate 0.1.0a1. Check [releases and CI](https://github.com/gioauratech/gio-localguard/actions) for current installed-wheel verification. PyPI availability must be confirmed before recommending a registry install. From this directory run:
 
     python -m unittest discover -s tests -v
     python -m localguard examples/policy.json examples/request.json
