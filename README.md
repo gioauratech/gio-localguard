@@ -2,7 +2,16 @@
 
 A small offline policy evaluation tool. It never sends requests. It checks whether an intended inference request matches a trusted local-only configuration.
 
-Python 3.11+ (standard library at runtime). Source tests and synthetic CLI checks have passed on GitHub-hosted Linux and Windows for Python 3.11 and 3.13; Linux Python 3.12 passed local tests. Some OS-specific tests may skip where the underlying feature is unavailable. See [CI results](https://github.com/gioauratech/gio-localguard/actions). Release candidate 0.1.0a1. Check [releases and CI](https://github.com/gioauratech/gio-localguard/actions) for current installed-wheel verification. PyPI availability must be confirmed before recommending a registry install. From this directory run:
+Python 3.11+ (standard library at runtime). Source tests and synthetic CLI checks have passed on GitHub-hosted Linux and Windows for Python 3.11 and 3.13; Linux Python 3.12 passed local tests. Some OS-specific tests may skip where the underlying feature is unavailable. See [CI results](https://github.com/gioauratech/gio-localguard/actions). Pre-alpha 0.1.0a1 is [published on PyPI](https://pypi.org/project/gio-localguard/0.1.0a1/). The published wheel was downloaded from PyPI, matched against its publishing-job SHA-256, installed in an isolated environment with no dependencies, and exercised outside the checkout. See [distribution verification](docs/DISTRIBUTION.md).
+
+## Quick start
+
+    python -m pip install gio-localguard==0.1.0a1
+    python -c "from localguard import evaluate; print(evaluate({'models':['qwen2.5:1.5b'],'port':11434,'max_output_tokens':256},{'model':'qwen2.5:1.5b','endpoint':'http://127.0.0.1:11434','max_output_tokens':128}).reason)"
+
+Expected output: `ALLOW`. This is synthetic, offline metadata; no model is downloaded or contacted. See the [Ollama preflight walkthrough](docs/INTEGRATION.md#installed-package-ollama-oriented-preflight) for denial examples.
+
+For source development, from the checkout run:
 
     python -m unittest discover -s tests -v
     python -m localguard examples/policy.json examples/request.json
