@@ -2,7 +2,7 @@
 
 A small offline policy evaluation tool. It never sends requests. It checks whether an intended inference request matches a trusted local-only configuration.
 
-Python 3.11+ (standard library at runtime). Tested on Linux with Python 3.12 and 3.13; Python 3.11 and Windows have not yet been verified. From this directory run:
+Python 3.11+ (standard library at runtime). Source tests and synthetic CLI checks have passed on GitHub-hosted Linux and Windows for Python 3.11 and 3.13; Linux Python 3.12 passed local tests. Some OS-specific tests may skip where the underlying feature is unavailable. See [CI results](https://github.com/gioauratech/gio-localguard/actions). Installed-wheel Windows testing remains an open task. From this directory run:
 
     python -m unittest discover -s tests -v
     python -m localguard examples/policy.json examples/request.json
@@ -17,4 +17,4 @@ Exit status: 0 allowed, 1 well-formed but denied, 2 invalid input. Decisions con
 
 Pre-alpha development software. See LICENSE for the MIT license. This standalone package uses synthetic examples only and has no runtime dependencies. It has not been independently security-audited.
 
-See SECURITY.md for the threat model, CONTRIBUTING.md for tests and contribution guidelines, and CHANGELOG.md for development history.
+See [integration notes](docs/INTEGRATION.md) for a dry-run example and deployment boundaries, [SECURITY.md](SECURITY.md) for the threat model, [CONTRIBUTING.md](CONTRIBUTING.md) for tests and contribution guidelines, and [CHANGELOG.md](CHANGELOG.md) for development history. Real-world use cases and reproducible non-security bugs are welcome through [Issues](https://github.com/gioauratech/gio-localguard/issues).
