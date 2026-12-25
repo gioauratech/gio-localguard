@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gio-localguard"
-version = "0.1.0.dev0"
+version = "0.1.0a1"
 description = "Offline local AI admission checks"
 requires-python = ">=3.11"
 dependencies = []
@@ -13,6 +13,10 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{name = "Gaurav Munjal (Gio Auratech)"}]
 classifiers = ["Development Status :: 2 - Pre-Alpha", "Programming Language :: Python :: 3 :: Only"]
+
+[project.urls]
+Repository = "https://github.com/gioauratech/gio-localguard"
+Issues = "https://github.com/gioauratech/gio-localguard/issues"
 
 [tool.setuptools]
 packages = ["localguard"]
