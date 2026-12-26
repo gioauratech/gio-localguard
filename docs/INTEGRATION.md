@@ -54,3 +54,21 @@ Expected output, in order: ALLOW, ENDPOINT_DENIED, MODEL_DENIED, LIMIT_EXCEEDED.
 For an existing Ollama installation, the operator can check installed model identifiers with `ollama ls` ([CLI reference](https://docs.ollama.com/cli)). Approve only deliberately selected local models; the illustrative model name above does not prove a model is installed or local. Follow Ollama's [cloud-disabling guidance](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features) and confirm the restart/log status before any real integration, with separately enforced outbound restrictions. Do not modify a shared runtime without its operator's approval. No API key, cloud model, inference invocation or model download is needed for this walkthrough.
 
 When wiring an existing client, use the checked model, fixed loopback origin and positive output cap from the exact same snapshot, reject override fields, and stop on any denial. For example, an Ollama-compatible Anthropic messages caller would map the checked cap to `max_tokens` as specified by [the API documentation](https://docs.ollama.com/api/anthropic-messages). Independently bound timeouts, request and response sizes, and prohibit redirects and remote fallback. The preflight does not perform or enforce these transport operations.
+
+## Preparing a native Ollama request from source (offline)
+
+From a checkout of this repository, run:
+
+    python -m examples.ollama_prepare
+
+Expected synthetic output:
+
+    ALLOW prepared
+    LIMIT_EXCEEDED not prepared
+    ENDPOINT_DENIED not prepared
+
+The example's `prepare_generate` function returns a decision and, on allow only, a frozen prepared request with immutable JSON bytes. It binds the checked model and loopback origin to a fixed `POST /api/generate` path and sets `stream: false` and `options.num_predict` from the checked positive output cap. No caller-supplied header, path or options override is accepted. See Ollama's [generate API](https://docs.ollama.com/api/generate) and [model parameters](https://docs.ollama.com/modelfile).
+
+Prompts are limited to 16 KiB of UTF-8 and encoded bodies to 32 KiB. Invalid prompts and oversize bodies return a denial; the caller must own its input and avoid concurrent mutation while preparing. Do not log request bodies, prompts or full serialized objects: suppressing the body from the default representation does not make it secret.
+
+This is a source-only illustrative adapter, not part of the published wheel's API. It does not open sockets, invoke Ollama or enforce runtime locality, billing, output limits, authentication or timeouts. A real dispatcher must use only the prepared origin, path, method and bytes; independently verify the local runtime, disable redirects and proxy substitution, prevent remote fallback, enforce outbound network restrictions, and bound connection/read times and response sizes. No live inference compatibility is claimed.
