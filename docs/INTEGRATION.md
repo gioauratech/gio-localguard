@@ -23,7 +23,7 @@ print(decision.reason)  # intentionally no transport, no real model
 ## Where it may help
 - Before a local Ollama client dispatches an inference request. Ollama's documented default local listener is 127.0.0.1:11434. See [local FAQ](https://docs.ollama.com/faq). Verify the runtime and installed model independently; enforce outbound restrictions. The library does not change Ollama configuration.
 - A self-hosted application's dry-run or configuration-review step. The tool is intentionally narrow; use a full gateway for routing, authentication, metering or concurrency. See [LiteLLM providers](https://docs.litellm.ai/docs/providers) for examples of a separate multi-provider gateway. No integration partnership or compatibility certification is implied.
-- CI admission tests using synthetic policy and request files, with sockets disallowed during tests.
+- CI admission tests using synthetic policy and request files, with sockets disallowed during offline unit tests; the separate wire-level fixture uses only an ephemeral numeric loopback listener.
 
 Request real integration feedback only if you've tried it or have a concrete reproducible use case. Report OS/Python version and synthetic metadata, never prompts, secrets, customer data, vulnerability details or private paths. Use SECURITY.md for security concerns.
 
@@ -72,3 +72,13 @@ The example's `prepare_generate` function returns a decision and, on allow only,
 Prompts are limited to 16 KiB of UTF-8 and encoded bodies to 32 KiB. Invalid prompts and oversize bodies return a denial; the caller must own its input and avoid concurrent mutation while preparing. Do not log request bodies, prompts or full serialized objects: suppressing the body from the default representation does not make it secret.
 
 This is a source-only illustrative adapter, not part of the published wheel's API. It does not open sockets, invoke Ollama or enforce runtime locality, billing, output limits, authentication or timeouts. A real dispatcher must use only the prepared origin, path, method and bytes; independently verify the local runtime, disable redirects and proxy substitution, prevent remote fallback, enforce outbound network restrictions, and bound connection/read times and response sizes. No live inference compatibility is claimed.
+
+### Wire-level verification (no real Ollama needed)
+
+From the repository root:
+
+    python -m unittest discover -s tests -p "test_ollama_loopback.py" -v
+
+The test suite opens a disposable HTTP server on an OS-assigned port bound only to `127.0.0.1`. It verifies that the exact prepared JSON arrives at the mock native generate endpoint, each rejected request constructs no HTTP connection, and the fixture's direct HTTP client does not follow a redirect. It uses synthetic input, shuts down the listener after each test, and has no external dependencies or live model calls. This test fixture is not a production dispatcher; its short socket timeout does not guarantee an overall deadline against a hostile server. An admission decision of ALLOW does not imply HTTP success.
+
+A real runtime smoke test is a separate step: the operator must first confirm the local runtime and selected installed model, cloud-disabled configuration and outbound restrictions, using an isolated authorized test environment. Do not start or reconfigure an existing service, pull a model, or invoke inference just to run these checks. A mock test is not evidence of installed Ollama compatibility or independent adoption.
