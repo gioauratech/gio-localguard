@@ -1,6 +1,10 @@
 """Build or verify one wheel, then run its CLI from outside the checkout."""
 import argparse
+import base64
+import csv
 import email
+import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -22,14 +26,35 @@ def verify(wheel):
         expected = {"localguard/__init__.py", "localguard/__main__.py"} | {
             prefix + item for item in ("METADATA", "WHEEL", "RECORD", "top_level.txt", "licenses/LICENSE")
         }
-        if set(archive.namelist()) != expected:
-            raise ValueError("Unexpected wheel member set")
+        names = archive.namelist()
+        if len(names) != len(expected) or set(names) != expected:
+            raise ValueError("Unexpected or duplicate wheel members")
         metadata = email.message_from_bytes(archive.read(prefix + "METADATA"))
-        assert metadata["Name"] == "gio-localguard"
-        assert metadata["Version"] == EXPECTED_VERSION
-        assert metadata["License-Expression"] == "MIT"
-        assert not metadata.get_all("Requires-Dist")
-        assert archive.read(prefix + "licenses/LICENSE") == (ROOT / "LICENSE").read_bytes()
+        for key, value in (("Name", "gio-localguard"), ("Version", EXPECTED_VERSION),
+                           ("License-Expression", "MIT")):
+            if metadata.get_all(key) != [value]:
+                raise ValueError("Unexpected wheel metadata")
+        if metadata.get_all("Requires-Dist"):
+            raise ValueError("Unexpected runtime dependencies")
+        record = prefix + "RECORD"
+        rows = list(csv.reader(io.StringIO(archive.read(record).decode("utf-8"), newline="")))
+        if (len(rows) != len(expected) or any(len(row) != 3 for row in rows)
+                or {row[0] for row in rows} != expected):
+            raise ValueError("Unexpected or duplicate RECORD entries")
+        for name, digest, size in rows:
+            if name == record:
+                if digest or size:
+                    raise ValueError("Unexpected RECORD self-entry")
+                continue
+            data = archive.read(name)
+            wanted = base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b"=").decode("ascii")
+            if digest != "sha256=" + wanted or size != str(len(data)):
+                raise ValueError("Wheel RECORD hash or size mismatch")
+        for name, source in (("localguard/__init__.py", "localguard/__init__.py"),
+                             ("localguard/__main__.py", "localguard/__main__.py"),
+                             (prefix + "licenses/LICENSE", "LICENSE")):
+            if archive.read(name) != (ROOT / source).read_bytes():
+                raise ValueError("Wheel content differs from reviewed source")
 
 def main():
     parse = argparse.ArgumentParser()
@@ -61,7 +86,7 @@ def main():
                    ROOT / "examples/request.json"], work, env)
         if json.loads(cli.stdout) != {"allowed":True,"reason":"ALLOW"}:
             raise ValueError("Unexpected installed CLI response")
-        print("Verified wheel contents, MIT metadata, no runtime dependencies and isolated CLI smoke test.")
+        print("Verified wheel contents, RECORD hashes/sizes, source match, MIT metadata, no runtime dependencies and isolated CLI smoke test.")
 
 if __name__ == "__main__":
     main()
