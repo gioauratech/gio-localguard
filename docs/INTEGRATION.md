@@ -92,3 +92,38 @@ For an existing client, explicitly supply the exact checked origin as `host`, se
 In a socket-blocked mock-transport verification using the reviewed SDK source and HTTPX 0.28.1, a synthetic loopback redirect was followed with SDK defaults; supplying the explicit redirect and timeout settings rejected it, while a synthetic ambient key was still used. A clean environment removed that header. The external-looking mock destination was intercepted in memory; no external connection, credential, live model or real runtime was used. This is a dated observation of the pinned source (26 December 2026), not a certification of other versions.
 
 Handle transport errors, including HTTPX timeouts, as failures with no remote fallback. A per-operation timeout is not an overall deadline, and regular SDK responses are not inherently subject to a caller's response-size cap. An application requiring those guarantees needs separate bounded transport, cancellation, and outbound controls. The source-only example above deliberately makes no SDK call.
+
+## Practical pilot: gate a proposed local AI configuration before deployment
+
+A CI or release-review job can treat the CLI as an offline configuration check. The **policy, check implementation and tool version must be controlled independently of the proposed change**. Never accept policy files, executable code or a workflow changed by an untrusted proposal as the authority for its own approval.
+
+For a synthetic example, provision `trusted/policy.json` from an approved, independently controlled source:
+
+```json
+{"models":["example-model"],"port":11434,"max_output_tokens":64}
+```
+
+Place the candidate's metadata only in `proposed/request.json` at a fixed, operator-selected path:
+
+```json
+{"model":"example-model","endpoint":"http://127.0.0.1:11434","max_output_tokens":32}
+```
+
+In an isolated environment with a vetted and pinned LocalGuard installation, run from the parent directory:
+
+    python -I -m localguard trusted/policy.json proposed/request.json
+
+The process exits 0 only for ALLOW; a policy denial exits 1 and invalid input exits 2. Treat **any nonzero exit as a failed gate**. Do not convert failures into successful CI jobs or automatically run an alternative provider. For real CI, use an unprivileged job with independently pinned implementation, separate trusted policy, no credentials, no untrusted executable steps and no deployment permission; use trusted local regular-file paths. Keep the checked metadata bound to any later deployment/inference configuration, and repeat admission at runtime.
+
+Verified from a clean isolated installation of a locally built, audited 0.1.0a1 wheel (no registry download, no model required):
+
+| Candidate | Exit | Reason |
+| --- | ---: | --- |
+| Approved model, origin and cap | 0 | ALLOW |
+| External origin | 1 | ENDPOINT_DENIED |
+| Unapproved model | 1 | MODEL_DENIED |
+| Cap 65 against trusted limit 64 | 1 | LIMIT_EXCEEDED |
+| Unexpected fallback setting | 2 | INVALID_REQUEST |
+| Malformed JSON, duplicate keys or missing file | 2 | INVALID_INPUT |
+
+An additional negative control demonstrated why policy trust matters: a proposed policy increasing its own cap to 128 would allow the same request of 65 if used as authority; the independently fixed policy still rejects it. The library evaluates the policy it is supplied, not who owns or approved it. This pilot tests configuration admission only, not an actual deployment, service authentication, runtime locality or cost guarantee.
