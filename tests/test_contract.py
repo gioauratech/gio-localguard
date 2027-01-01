@@ -101,6 +101,20 @@ class FileTests(unittest.TestCase):
         self.r.write_bytes(payload+b" "*(MAX_FILE-len(payload)))
         self.assertEqual(self.call(),(0,{"allowed":True,"reason":"ALLOW"}))
 
+    def test_nonfinite_numbers_rejected_before_schema_validation(self):
+        for token in ("1e999", "-1e999", "NaN", "Infinity", "-Infinity"):
+            with self.subTest(token=token):
+                raw = json.dumps(R).replace('"max_output_tokens": 128',
+                                            '"max_output_tokens": ' + token)
+                self.r.write_text(raw, encoding="utf-8")
+                self.reject()
+                self.r.write_text('{"nested": [' + token + ']}', encoding="utf-8")
+                self.reject()
+
+    def test_finite_float_still_fails_integer_schema(self):
+        self.r.write_text(json.dumps({**R, "max_output_tokens": 128.5}), encoding="utf-8")
+        self.assertEqual(self.call(), (2, {"allowed":False,"reason":"INVALID_REQUEST"}))
+
     def test_oversized_policy(self):
         self.p.write_bytes(b" "* (MAX_FILE+1)); self.reject()
 

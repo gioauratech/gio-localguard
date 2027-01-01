@@ -1,5 +1,6 @@
 """Read two bounded JSON files and print only a decision."""
 import json
+import math
 import os
 import stat
 import sys
@@ -18,6 +19,12 @@ def _pairs(pairs):
 def _constant(value):
     raise ValueError("nonfinite number")
 
+def _float(value):
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("nonfinite number")
+    return number
+
 def _read(path):
     # Reject known special files and symlinks before opening; the operator
     # must still choose trusted local paths (not a filesystem sandbox).
@@ -35,7 +42,8 @@ def _read(path):
         raw = file.read(MAX_FILE + 1)
         if len(raw) > MAX_FILE:
             raise ValueError("too large")
-    value = json.loads(raw.decode("utf-8"), object_pairs_hook=_pairs, parse_constant=_constant)
+    value = json.loads(raw.decode("utf-8"), object_pairs_hook=_pairs,
+                       parse_constant=_constant, parse_float=_float)
     # Interpreter recursion limits differ. Enforce a portable nesting cap
     # iteratively even when the decoder happens to accept very deep JSON.
     stack = [(value, 0)]

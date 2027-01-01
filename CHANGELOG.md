@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — security hardening candidate
+- Reject JSON numeric overflow to infinity at parsing time; retain integer-only policy validation.
+- Version-lock reviewed CI and publishing build tools; run CI for all pull requests.
+- Fail manual publish authorization unless the exact reviewed main SHA is supplied.
+- Document repository and publishing setting verification before any new release.
+- No version bump or publication in this candidate.
+
 ## 0.1.0.dev0 — pre-alpha development candidate
 - Offline fail-closed policy evaluation for exact numeric loopback origins, approved models and request caps.
 - Bounded two-file JSON CLI with fixed decision codes; reject duplicate keys and malformed types.
